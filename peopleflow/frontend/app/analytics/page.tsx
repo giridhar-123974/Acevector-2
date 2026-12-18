@@ -60,6 +60,24 @@ export default function AnalyticsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const downloadPdf = async () => {
+    const token = getToken();
+    const params = new URLSearchParams();
+    if (deptId) params.set("department_id", deptId);
+    if (dateFrom) params.set("date_from", dateFrom);
+    if (dateTo) params.set("date_to", dateTo);
+    const res = await fetch(`${API_BASE}/analytics/export.pdf?${params.toString()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "peopleflow_operations_report.pdf";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!data) {
     return <div className="text-sm text-muted-foreground">Loading live database analytics...</div>;
   }
@@ -84,7 +102,7 @@ export default function AnalyticsPage() {
             Filterable metrics calculated strictly from live database task, request, approval, and onboarding records.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => downloadCsv("tasks")}>
             <Download className="h-4 w-4" />
             Export Tasks CSV
@@ -92,6 +110,10 @@ export default function AnalyticsPage() {
           <Button variant="outline" size="sm" onClick={() => downloadCsv("requests")}>
             <Download className="h-4 w-4" />
             Export Requests CSV
+          </Button>
+          <Button size="sm" className="bg-[#0F766E] text-white hover:bg-[#0D665F]" onClick={downloadPdf}>
+            <Download className="h-4 w-4" />
+            Export PDF Report
           </Button>
         </div>
       </div>

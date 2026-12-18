@@ -160,6 +160,11 @@ def test_scenario_e_problem_radar_and_ai_assistant(client, auth_headers):
     assert csv_resp.status_code == 200
     assert "Task Number,Title,Department" in csv_resp.text
 
+    pdf_resp = client.get("/api/v1/analytics/export.pdf", headers=exec_headers)
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"].startswith("application/pdf")
+    assert pdf_resp.content.startswith(b"%PDF")
+
 
 def test_performance_goals_and_employee_directory_privacy(client, auth_headers):
     emp_headers = auth_headers("employee@peopleflow.demo")

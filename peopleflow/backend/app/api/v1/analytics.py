@@ -17,6 +17,7 @@ from app.models.onboarding import OnboardingRecord, OnboardingTask
 from app.models.requests import EmployeeRequest, Ticket
 from app.models.tasks import Task, TaskUpdate
 from app.models.workflows import Approval
+from app.services.pdf_report import build_analytics_pdf
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -333,4 +334,28 @@ def export_operations_csv(
         iter([output.getvalue()]),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/export.pdf")
+def export_operations_pdf(
+    department_id: Optional[int] = Query(default=None),
+    date_from: Optional[date] = Query(default=None),
+    date_to: Optional[date] = Query(default=None),
+    current_user: User = Depends(require_any_permission("analytics:read_department", "analytics:read_all", "hr_dashboard:read")),
+    db: Session = Depends(get_db),
+):
+    """Export an executive PDF summary report from live database metrics."""
+    summary = get_analytics_summary(
+        department_id=department_id,
+        date_from=date_from,
+        date_to=date_to,
+        current_user=current_user,
+        db=db,
+    )
+    pdf_bytes = build_analytics_pdf(summary)
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="peopleflow_operations_report.pdf"'},
     )
